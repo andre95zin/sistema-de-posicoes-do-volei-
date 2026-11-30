@@ -12,9 +12,10 @@ async function prompt(pergunta) {
     return rl.question(pergunta)
 }
 
-async function requisicao(metodo, dados = null) {
+
+async function requisicao(metodo, dados = null, id = "") {
     try {
-        const resposta = await fetch(URL, {
+        const resposta = await fetch(`${URL}/${id}`, {
             method: metodo,
             headers: { "Content-Type": "application/json" },
             body: dados ? JSON.stringify(dados) : undefined
@@ -59,7 +60,9 @@ async function cadastrar() {
 
     const jogador = await requisicao("POST", { nome, posicao })
 
-    if (jogador) console.log("Jogador cadastrado com sucesso!")
+    if (jogador) {
+        console.log("Jogador cadastrado com sucesso!")
+    }
 }
 
 async function selecionarJogadores() {
@@ -90,6 +93,7 @@ async function selecionarJogadores() {
     rotacao.mostrarRotacao(jogadoresEmQuadra)
 }
 
+// Realizar rotação
 async function realizarRotacao() {
     if (jogadoresEmQuadra.length !== 6) {
         console.log("Selecione os jogadores primeiro!")
@@ -100,6 +104,41 @@ async function realizarRotacao() {
     jogadoresEmQuadra = rotacao.rotacionar(jogadoresEmQuadra)
 }
 
+async function excluir() {
+    console.log("\n===== EXCLUIR JOGADOR =====")
+
+    const jogadores = await requisicao("GET")
+
+    if (!jogadores || jogadores.length === 0) {
+        console.log("Não existem jogadores cadastrados!")
+        return
+    }
+
+    jogadores.forEach(j => console.log(`${j.id} - ${j.nome} (${j.posicao})`))
+
+    const id = Number(await prompt("Digite o ID do jogador que deseja excluir: "))
+
+    const jogador = jogadores.find(j => j.id === id)
+
+    if (!jogador) {
+        console.log("Jogador não encontrado!")
+        return
+    }
+
+    const confirmar = await prompt(`Deseja excluir ${jogador.nome}? (s/n): `)
+
+    if (confirmar.toLowerCase() === "s") {
+        const resultado = await requisicao("DELETE", null, id)
+
+        if (resultado) {
+            jogadoresEmQuadra = jogadoresEmQuadra.filter(j => j.id !== id)
+            console.log("Jogador excluído com sucesso!")
+        }
+    } else {
+        console.log("Exclusão cancelada!")
+    }
+}
+
 async function menu() {
     try {
         while (true) {
@@ -107,6 +146,7 @@ async function menu() {
             console.log("1 - Cadastrar jogador")
             console.log("2 - Selecionar jogadores")
             console.log("3 - Realizar rotação")
+            console.log("4 - Excluir jogador")
             console.log("0 - Sair")
 
             const opcao = await prompt("Escolha: ")
@@ -115,15 +155,23 @@ async function menu() {
                 case "1":
                     await cadastrar()
                     break
+
                 case "2":
                     await selecionarJogadores()
                     break
+
                 case "3":
                     await realizarRotacao()
                     break
+
+                case "4":
+                    await excluir()
+                    break
+
                 case "0":
                     console.log("Encerrando sistema...")
                     return
+
                 default:
                     console.log("Opção inválida!")
             }
